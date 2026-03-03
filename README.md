@@ -4,6 +4,8 @@
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Tests](https://img.shields.io/badge/Tests-65%20passed-brightgreen)
 ![Status](https://img.shields.io/badge/Release-Ready-0ea5e9)
+<img width="1024" height="1024" alt="ChatGPT Image 2026年3月3日 17_34_22_副本" src="https://github.com/user-attachments/assets/db6c8793-1326-41c7-96a1-547212f55aee" />
+
 
 OpenClaw 智能体训练系统：通过“评估 -> 改进 -> 验证”的闭环，持续提升代理在真实任务中的稳定性和执行质量。
 
