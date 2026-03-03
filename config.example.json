@@ -1,0 +1,15 @@
+{
+  "goal": {
+    "description": "让 OpenClaw 能独立完成一个 Vue 项目搭建并自动修复错误",
+    "max_iterations": 3,
+    "examiner_count": 3,
+    "advisor_count": 2,
+    "discussion_rounds": 3,
+    "target_agent": "main"
+  },
+  "gateway": {
+    "host": "127.0.0.1",
+    "port": 18789
+  },
+  "data_dir": "~/.clawtutor/data"
+}

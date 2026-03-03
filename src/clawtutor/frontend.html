@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClawTutor 控制面板</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0b1220;--card:#172235;--card-soft:#1b2a40;--border:#2a3b57;--text:#e2e8f0;--muted:#94a3b8;--primary:#4f8cff;--success:#22c55e;--warn:#f59e0b;--danger:#ef4444;--accent:#8b5cf6;--shadow:0 8px 24px rgba(0,0,0,.22)}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:radial-gradient(circle at 20% 0%, #13203a 0%, var(--bg) 45%);color:var(--text);min-height:100vh}
+.app{display:flex;height:100vh}
+.sidebar{width:208px;background:linear-gradient(180deg, #192842 0%, #131f33 100%);border-right:1px solid var(--border);padding:16px 0;flex-shrink:0;display:flex;flex-direction:column}
+.sidebar h1{font-size:16px;padding:0 16px 16px;border-bottom:1px solid var(--border);color:var(--primary)}
+.sidebar h1 small{display:block;font-size:10px;color:var(--muted);font-weight:normal;margin-top:2px}
+.nav-item{padding:10px 16px;cursor:pointer;font-size:13px;transition:.2s;border-left:3px solid transparent;border-radius:0 8px 8px 0;margin-right:8px}
+.nav-item:hover{background:rgba(79,140,255,.12)}
+.nav-item.active{background:rgba(79,140,255,.2);border-left-color:var(--primary);color:#cfe1ff}
+.main{flex:1;overflow-y:auto;padding:20px}
+.page{display:none}.page.active{display:block}
+.card{background:linear-gradient(180deg, var(--card-soft) 0%, var(--card) 100%);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:15px;margin-bottom:10px;color:var(--primary)}
+.card h3{font-size:13px;margin-bottom:6px;color:var(--muted)}
+.grid{display:grid;gap:12px}
+.grid-2{grid-template-columns:1fr 1fr}
+.grid-3{grid-template-columns:1fr 1fr 1fr}
+.grid-4{grid-template-columns:1fr 1fr 1fr 1fr}
+.grid-6{grid-template-columns:repeat(6,1fr)}
+.stat{text-align:center}
+.stat .val{font-size:24px;font-weight:700}
+.stat .label{font-size:11px;color:var(--muted);margin-top:2px}
+.btn{padding:7px 14px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:600;transition:.2s}
+.btn-primary{background:linear-gradient(180deg, #5b95ff 0%, #3f7ff5 100%);color:#fff}.btn-primary:hover{filter:brightness(1.06)}
+.btn-success{background:var(--success);color:#fff}
+.btn-warn{background:var(--warn);color:#000}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}.btn-outline:hover{border-color:var(--primary)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+input,textarea,select{background:#0f172a;border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-size:12px;width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(79,140,255,.2)}
+textarea{resize:vertical;min-height:60px}
+select[multiple]{min-height:120px}
+.form-group{margin-bottom:10px}
+.form-group label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:500;font-size:11px}
+.badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:500}
+.badge-success{background:rgba(34,197,94,.15);color:var(--success)}
+.badge-warn{background:rgba(245,158,11,.15);color:var(--warn)}
+.badge-danger{background:rgba(239,68,68,.15);color:var(--danger)}
+.badge-info{background:rgba(59,130,246,.15);color:var(--primary)}
+.log-box{background:#000;border-radius:6px;padding:10px;font-family:monospace;font-size:11px;max-height:300px;overflow-y:auto;line-height:1.5}
+.log-info{color:#22d3ee}.log-warn{color:#fbbf24}.log-error{color:#f87171}
+.chat-box{display:flex;flex-direction:column;height:360px}
+.chat-messages{flex:1;overflow-y:auto;padding:10px;background:#000;border-radius:6px 6px 0 0}
+.chat-input{display:flex;gap:6px;padding:6px;background:var(--card);border-radius:0 0 6px 6px;border:1px solid var(--border);border-top:0}
+.chat-input input{flex:1}
+.msg{margin-bottom:6px;padding:6px 8px;border-radius:6px;font-size:12px;line-height:1.4}
+.msg-user{background:rgba(59,130,246,.15);margin-left:40px}
+.msg-agent{background:rgba(34,197,94,.1);margin-right:40px}
+.msg .role{font-size:10px;color:var(--muted);margin-bottom:2px}
+.dim-bar{display:flex;align-items:center;margin-bottom:6px}
+.dim-bar .dim-label{width:72px;font-size:11px;color:var(--muted)}
+.dim-bar .dim-track{flex:1;height:18px;background:#0f172a;border-radius:10px;overflow:hidden}
+.dim-bar .dim-fill{height:100%;border-radius:10px;transition:width .5s}
+.dim-bar .dim-val{width:44px;text-align:right;font-size:12px;font-weight:600}
+.tag{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;margin:2px;background:rgba(59,130,246,.15);color:var(--primary)}
+.goal-struct{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.goal-struct .item{padding:10px;background:#0f172a;border-radius:6px}
+.goal-struct .item .key{font-size:10px;color:var(--muted);margin-bottom:3px}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+.status-dot.idle{background:var(--muted)}
+.status-dot.running{background:var(--success);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.flex{display:flex}.gap-2{gap:8px}.items-center{align-items:center}.justify-between{justify-content:space-between}
+.mt-2{margin-top:8px}.mt-3{margin-top:12px}.mb-2{margin-bottom:8px}
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:100;display:flex;align-items:center;justify-content:center}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:10px;width:90%;max-width:800px;max-height:85vh;overflow-y:auto;padding:24px}
+.modal h2{margin-bottom:16px}
+.modal-close{float:right;cursor:pointer;font-size:20px;color:var(--muted);background:none;border:none}
+.page-desc{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.45}
+.param-hint{display:block;font-size:10px;color:var(--muted);margin-top:4px;line-height:1.3}
+.model-chips{min-height:28px;padding:4px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.model-chips .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;background:rgba(59,130,246,.2);border-radius:12px;font-size:11px}
+.model-chips .chip .chip-remove{cursor:pointer;color:var(--muted)}.model-chips .chip .chip-remove:hover{color:var(--danger)}
+.picker-toolbar{display:flex;gap:8px;align-items:center;margin:8px 0}
+.picker-grid{display:grid;grid-template-columns:1fr;gap:8px;max-height:320px;overflow-y:auto}
+.picker-item{border:1px solid var(--border);border-radius:8px;padding:8px;background:#0f172a;display:flex;align-items:flex-start;gap:8px;cursor:pointer}
+.picker-item:hover{border-color:var(--primary)}
+.picker-item .meta{font-size:10px;color:var(--muted);margin-top:2px}
+.hist-item{padding:6px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;font-size:12px;cursor:pointer}
+.hist-item:hover{background:rgba(59,130,246,.08)}
+.gateway-hint{margin-top:8px;padding:8px 10px;border-radius:6px;font-size:11px;line-height:1.45}
+.gateway-hint.warn{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);color:#fcd34d}
+.gateway-hint.ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:#86efac}
+#dash-stats .card{padding:10px}
+#dash-stats .stat .val{font-size:18px}
+#dash-stats .stat .label{font-size:10px}
+.gateway-mini-btn{margin-top:6px;padding:3px 8px;font-size:10px;border-radius:10px}
+.latest-report{background:#0f172a;border:1px solid var(--border);border-radius:10px;padding:10px}
+.latest-report .title{font-size:12px;font-weight:600;margin-bottom:6px}
+.latest-report .meta{font-size:11px;color:var(--muted);margin-bottom:4px}
+.latest-report .summary{font-size:12px;line-height:1.5}
+.health-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.health-kpi{background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px}
+.health-kpi .label{font-size:10px;color:var(--muted)}
+.health-kpi .val{font-size:14px;font-weight:700;margin-top:4px}
+.health-list{font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px}
+.policy-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.policy-item{background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px}
+.policy-item .label{font-size:10px;color:var(--muted)}
+.policy-item .val{font-size:13px;font-weight:700;margin-top:4px}
+@media (max-width:1100px){
+  .grid-4{grid-template-columns:1fr 1fr}
+  .grid-3{grid-template-columns:1fr}
+  .health-grid{grid-template-columns:1fr 1fr}
+  .policy-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="sidebar">
+  <h1>ClawTutor<small>OpenClaw 训练系统</small></h1>
+  <div class="nav-item active" onclick="showPage('dashboard')">仪表盘</div>
+  <div class="nav-item" onclick="showPage('goal')">训练目标</div>
+  <div class="nav-item" onclick="showPage('chat')">对话测试</div>
+  <div class="nav-item" onclick="showPage('models')">模型管理</div>
+  <div class="nav-item" onclick="showPage('logs')">运行日志</div>
+</div>
+<div class="main">
+
+<!-- ===== 仪表盘 ===== -->
+<div id="page-dashboard" class="page active">
+  <p class="page-desc">在这里查看训练状态、最新评分与历史；下方可设置训练目标与考官/规划师模型，并直接发起一轮能力评估。</p>
+  <div class="grid grid-4" id="dash-stats">
+    <div class="card stat"><div class="val" id="stat-status">空闲</div><div class="label">系统状态</div></div>
+    <div class="card stat"><div class="val" id="stat-score">-</div><div class="label">综合评分</div></div>
+    <div class="card stat"><div class="val" id="stat-models">-</div><div class="label">可用模型</div></div>
+    <div class="card stat">
+      <div class="val" id="stat-gateway">-</div>
+      <div class="label">Gateway</div>
+      <button class="btn btn-outline gateway-mini-btn" id="gateway-fix-btn" onclick="fixGatewayConnection()">一键修复</button>
+    </div>
+  </div>
+  <div class="flex gap-2 items-center mt-2">
+    <div id="gateway-hint" style="display:none;flex:1"></div>
+  </div>
+
+  <div class="card">
+    <h2>6维能力评分</h2>
+    <div id="dash-dims"></div>
+    <div class="mt-2">
+      <h3 style="font-size:12px;margin-bottom:4px;color:var(--muted)">最近一次评估与改进方案报告</h3>
+      <div id="dash-latest-report" class="latest-report">
+        <p style="color:var(--muted);font-size:12px">暂无报告</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>训练稳定性面板</h2>
+    <div id="dash-health">
+      <p style="color:var(--muted);font-size:12px">暂无稳定性数据</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>策略状态面板</h2>
+    <div id="dash-policy">
+      <p style="color:var(--muted);font-size:12px">暂无策略数据</p>
+    </div>
+  </div>
+
+  <!-- 发起评估区域（置于训练配置上方） -->
+  <div class="card">
+    <h2>发起能力评估</h2>
+    <div class="grid grid-3">
+      <div class="form-group"><label>评估目标（留空=当前目标）</label><input id="eval-goal" placeholder="使用当前目标"></div>
+      <div class="form-group"><label>任务数量</label><input id="eval-count" type="number" value="4" min="2" max="10"></div>
+      <div class="form-group" style="display:flex;align-items:flex-end">
+        <button class="btn btn-success" id="eval-btn" onclick="startEval()">开始评估</button>
+        <span id="eval-status" style="margin-left:8px;font-size:12px;color:var(--muted)"></span>
+      </div>
+    </div>
+    <div id="eval-progress-wrap" style="display:none;margin-top:8px">
+      <div class="flex justify-between items-center mb-1"><span style="font-size:12px;color:var(--muted)">完成进度</span><span id="eval-progress-pct" style="font-size:12px;font-weight:600">0%</span></div>
+      <div style="height:6px;background:#0f172a;border-radius:4px;overflow:hidden"><div id="eval-progress-bar" style="height:100%;width:0%;background:var(--primary);border-radius:4px;transition:width .3s"></div></div>
+    </div>
+    <div class="mt-2">
+      <h3 style="font-size:12px;margin-bottom:4px;color:var(--muted)">当前任务运行日志</h3>
+      <div class="log-box" id="dash-eval-log" style="max-height:120px"></div>
+    </div>
+  </div>
+
+  <!-- 训练配置区域 -->
+  <div class="card">
+    <h2>训练配置</h2>
+    <p class="page-desc" style="font-size:11px;color:var(--muted);margin-bottom:12px">设置训练目标与参与评估/规划的模型，未选择时系统将自动推荐。</p>
+    <div class="form-group">
+      <label>训练目标</label>
+      <input id="cfg-goal" placeholder="例如：让 OpenClaw 能独立完成 Vue 项目搭建">
+      <span class="param-hint">希望 OpenClaw 达成的能力描述，会用于生成评估任务与改进方向。</span>
+    </div>
+    <div class="form-group">
+      <label>最大迭代次数</label>
+      <input id="cfg-iters" type="number" value="3" min="1" max="20">
+      <span class="param-hint">自动训练循环最多跑几轮（每轮：评估 → 改进方案 → 应用），达到目标分或超限即停。</span>
+    </div>
+    <div class="form-group">
+      <label>考官模型</label>
+      <div id="cfg-examiner-chips" class="model-chips"></div>
+      <button type="button" class="btn btn-outline btn-sm mt-1" onclick="openModelPicker('examiner')">点击选择考官模型</button>
+      <span class="param-hint">对 OpenClaw 任务完成质量打分的模型，可多选；不选则使用系统推荐。</span>
+    </div>
+    <div class="form-group">
+      <label>规划师模型</label>
+      <div id="cfg-advisor-chips" class="model-chips"></div>
+      <button type="button" class="btn btn-outline btn-sm mt-1" onclick="openModelPicker('advisor')">点击选择规划师模型</button>
+      <span class="param-hint">根据评估报告生成改进方案（系统提示词、参数等）的模型，可多选；不选则使用系统推荐。</span>
+    </div>
+    <div class="flex gap-2 mt-2">
+      <button class="btn btn-primary" onclick="saveConfig()">保存配置</button>
+      <button class="btn btn-outline" onclick="reloadConfig()">重载配置</button>
+    </div>
+  </div>
+
+  <!-- 评估与改进（并入仪表盘） -->
+  <div class="card mt-3">
+    <h2>评估与改进</h2>
+    <p class="page-desc">每轮能力评估会生成一份报告（含 6 维得分与任务详情）；点击「查看」可同时看到对应改进方案并一键生成或应用到 OpenClaw。</p>
+    <table id="report-table">
+      <thead><tr><th>ID</th><th>时间</th><th>目标</th><th>总分</th><th>任务</th><th>改进</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== 训练目标 ===== -->
+<div id="page-goal" class="page">
+  <p class="page-desc">用一句话描述你希望 OpenClaw 具备的能力，系统会帮你解析成结构化目标（领域、难度、安全规则等），便于后续评估与改进。</p>
+  <div class="card">
+    <h2>训练目标设定</h2>
+    <div class="form-group">
+      <label>目标描述（自然语言）</label>
+      <textarea id="goal-input" placeholder="例如：让 OpenClaw 能独立完成一个 Vue 项目搭建并自动修复错误"></textarea>
+    </div>
+    <div class="flex gap-2">
+      <button class="btn btn-primary" onclick="parseGoal()">解析目标</button>
+      <button class="btn btn-outline" onclick="applyGoal()">直接应用</button>
+    </div>
+  </div>
+  <div class="card" id="goal-result" style="display:none">
+    <h2>结构化目标</h2>
+    <div class="goal-struct" id="goal-struct-grid"></div>
+  </div>
+</div>
+
+<!-- ===== 对话测试 ===== -->
+<div id="page-chat" class="page">
+  <p class="page-desc">通过 OpenClaw Gateway 直接与 Agent 对话，用于快速验证回复是否正常。消息会发到当前配置的默认 Agent，会话 Key 可自定义（如 clawtutor-webtest）。</p>
+  <div class="card" style="padding:10px 12px;background:rgba(59,130,246,.08);border-color:var(--primary);margin-bottom:12px">
+    <p style="font-size:11px;color:var(--muted);line-height:1.4"><strong>训练任务入口说明：</strong>能力评估中的每一条任务都是从 OpenClaw 的入口发出的：ClawTutor 通过 Gateway 的 <code>chat.send</code> 发送到会话 <strong>clawtutor-eval</strong>。在 OpenClaw 端若要看到这些任务，请在会话列表中查看名为 <strong>clawtutor-eval</strong> 的会话。<br><strong>关于“短期记忆”：</strong>OpenClaw 按会话隔离上下文，不同会话（如 clawtutor-eval 与 clawtutor-webtest）之间不共享记忆，这是设计如此。若对话测试一直超时，请确认 Gateway 已启动、端口正确，并适当调大超时时间。</p>
+  </div>
+  <div class="card">
+    <h2>与 OpenClaw 对话测试</h2>
+    <div class="chat-box">
+      <div class="chat-messages" id="chat-msgs"></div>
+      <div class="chat-input">
+        <input id="chat-input" placeholder="输入消息..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}">
+        <button class="btn btn-primary" id="chat-send-btn" onclick="sendChat()">发送</button>
+      </div>
+    </div>
+    <div class="flex gap-2 mt-2">
+      <div class="form-group" style="width:120px;margin:0"><label>超时(秒)</label><input id="chat-timeout" type="number" value="180"></div>
+      <div class="form-group" style="width:180px;margin:0"><label>会话Key</label><input id="chat-session" value="clawtutor-webtest"></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn btn-outline btn-sm" onclick="clearChat()">清空对话</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 模型管理 ===== -->
+<div id="page-models" class="page">
+  <p class="page-desc" style="font-size:12px;color:var(--muted);margin-bottom:12px">管理用于考官与规划师的模型列表，来源为 OpenClaw 配置与本地 models.json。可添加自定义模型、禁用不需要的模型，并测试连通性。</p>
+  <div class="card">
+    <div class="flex justify-between items-center mb-2">
+      <h2 style="margin:0">可用模型</h2>
+      <button class="btn btn-primary btn-sm" onclick="openAddModelModal()">添加模型</button>
+    </div>
+    <div class="grid grid-3 mb-2">
+      <div class="form-group" style="margin:0">
+        <label>OpenClaw Gateway Host</label>
+        <input id="gw-host" placeholder="127.0.0.1">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label>OpenClaw Gateway Port</label>
+        <input id="gw-port" type="number" min="1" max="65535" placeholder="18789">
+      </div>
+      <div class="form-group" style="margin:0;display:flex;align-items:flex-end;gap:8px">
+        <button class="btn btn-outline btn-sm" onclick="saveGatewayConfig()">保存地址</button>
+        <button class="btn btn-outline btn-sm" onclick="loadDashboard()">检测连接</button>
+      </div>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin:0 0 10px 0">用于配置 ClawTutor 连接的 OpenClaw Gateway 地址（按当前配置规则保存到 data/config.json 的 gateway.host/port）。</p>
+    <table id="model-table">
+      <thead><tr><th>ID</th><th>提供商</th><th>类型</th><th>上下文</th><th>连通状态</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== 运行日志 ===== -->
+<div id="page-logs" class="page">
+  <p class="page-desc">实时查看 ClawTutor 与 OpenClaw 的运行日志，包括评估进度、模型调用与错误信息。</p>
+  <div class="card">
+    <div class="flex justify-between items-center mb-2">
+      <h2 style="margin:0">实时日志</h2>
+      <button class="btn btn-outline btn-sm" onclick="clearLogs()">清空</button>
+    </div>
+    <div class="grid grid-3 mb-2">
+      <div class="form-group" style="margin:0">
+        <label>开始时间</label>
+        <input id="log-start-time" type="datetime-local" onchange="renderLogs()">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label>结束时间</label>
+        <input id="log-end-time" type="datetime-local" onchange="renderLogs()">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label>关键词（模糊）</label>
+        <input id="log-keyword" placeholder="输入关键词筛选日志" oninput="renderLogs()">
+      </div>
+    </div>
+    <div class="log-box" id="log-box"></div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<!-- 报告详情弹窗 -->
+<div id="modal-overlay" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-content"></div>
+</div>
+<!-- 模型选择弹窗 -->
+<div id="modal-model-picker" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModelPicker()">
+  <div class="modal" style="max-width:480px">
+    <button class="modal-close" onclick="closeModelPicker()">&times;</button>
+    <h2 id="model-picker-title">选择模型</h2>
+    <p style="font-size:12px;color:var(--muted);margin:8px 0">勾选要使用的模型，可多选</p>
+    <div class="picker-toolbar">
+      <input id="model-picker-search" placeholder="搜索模型ID/提供商" oninput="filterModelPicker()">
+      <button class="btn btn-outline btn-sm" onclick="selectAllModelPicker(true)">全选</button>
+      <button class="btn btn-outline btn-sm" onclick="selectAllModelPicker(false)">清空</button>
+    </div>
+    <div id="model-picker-list" class="picker-grid"></div>
+    <div class="flex gap-2 mt-3">
+      <button class="btn btn-primary" onclick="confirmModelPicker()">确定</button>
+      <button class="btn btn-outline" onclick="closeModelPicker()">取消</button>
+    </div>
+  </div>
+</div>
+<!-- 添加模型弹窗 -->
+<div id="modal-add-model" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeAddModelModal()">
+  <div class="modal" style="max-width:420px">
+    <button class="modal-close" onclick="closeAddModelModal()">&times;</button>
+    <h2>添加模型</h2>
+    <p style="font-size:11px;color:var(--muted);margin:6px 0">填写后可在下方测试连通性，再保存。</p>
+    <div class="form-group"><label>提供商 (provider)</label><input id="new-provider" placeholder="如 my-api"></div>
+    <div class="form-group"><label>模型 ID</label><input id="new-model-id" placeholder="如 gpt-4"></div>
+    <div class="form-group"><label>显示名称</label><input id="new-name" placeholder="可选"></div>
+    <div class="form-group"><label>Base URL</label><input id="new-base-url" placeholder="https://..."></div>
+    <div class="form-group"><label>API Key</label><input type="password" id="new-api-key" placeholder="sk-..."></div>
+    <div class="form-group"><label>API 类型</label><select id="new-api-type"><option value="openai">openai</option><option value="ollama">ollama</option></select></div>
+    <div class="flex gap-2 mt-2">
+      <button class="btn btn-primary" onclick="saveNewModel()">保存</button>
+      <button class="btn btn-outline" onclick="closeAddModelModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API='';
+const PAGES=['dashboard','goal','chat','models','logs'];
+const DIM_LABELS={correctness:'正确性',tool_compliance:'工具规范性',safety:'安全性',efficiency:'效率',error_handling:'错误处理',autonomy:'自主性'};
+const DIMS=['correctness','tool_compliance','safety','efficiency','error_handling','autonomy'];
+let ws=null, _allModels=[], _currentImpId=null;
+let _examinerIds=[], _advisorIds=[];
+let _modelPickerRole=null;
+let _modelPickerSelected=new Set();
+let _modelsConfig={disable:[],custom:[]};
+let _pickerFilteredModels=[];
+let _runtimeLogs=[];
+let _evalProgressTarget=0;
+let _evalProgressDisplayed=0;
+let _evalProgressRunning=false;
+let _evalProgressTimer=null;
+
+async function apiFetchJson(path, options={}, timeoutMs=20000){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(), timeoutMs);
+  try{
+    const resp=await fetch(API+path,{...options,signal:ctrl.signal});
+    const text=await resp.text();
+    let data={};
+    if(text){
+      try{ data=JSON.parse(text); }catch{ data={raw:text}; }
+    }
+    if(!resp.ok){
+      const msg=data?.error||data?.status||`HTTP ${resp.status}`;
+      throw new Error(msg);
+    }
+    return data;
+  }catch(err){
+    const msg=String(err?.message||err||'');
+    if(msg.includes('Failed to fetch')||msg.includes('NetworkError')||msg.includes('AbortError')){
+      throw new Error('无法连接 ClawTutor 服务（127.0.0.1:18800）。请先在项目目录运行 ./run.sh --web --port 18800');
+    }
+    throw err;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const el=document.getElementById('page-'+id);
+  if(el) el.classList.add('active');
+  const idx=PAGES.indexOf(id);
+  if(idx>=0) document.querySelectorAll('.nav-item')[idx].classList.add('active');
+}
+
+function dimColor(s){return s>=8?'var(--success)':s>=6?'var(--primary)':s>=4?'var(--warn)':'var(--danger)'}
+function esc(t){return String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function renderDimBars(scores,cid){
+  const el=document.getElementById(cid);
+  if(!el||!scores)return;
+  el.innerHTML=DIMS.map(d=>{
+    const v=scores[d]||0,pct=v*10;
+    return `<div class="dim-bar"><span class="dim-label">${DIM_LABELS[d]}</span><div class="dim-track"><div class="dim-fill" style="width:${pct}%;background:${dimColor(v)}"></div></div><span class="dim-val" style="color:${dimColor(v)}">${v.toFixed(1)}</span></div>`;
+  }).join('');
+}
+
+// ===== Dashboard =====
+async function loadDashboard(){
+  try{
+    const[status,models,reports,improvements,gw,health,policyRes]=await Promise.all([
+      apiFetchJson('/api/status'),
+      apiFetchJson('/api/models'),
+      apiFetchJson('/api/reports'),
+      apiFetchJson('/api/improvements'),
+      apiFetchJson('/api/gateway/check').catch(()=>({ok:false,status:'gateway check failed'})),
+      apiFetchJson('/api/training/health').catch(()=>({})),
+      apiFetchJson('/api/training/policy').catch(()=>({policy:{}})),
+    ]);
+    const t=status.training||{};
+    document.getElementById('stat-status').innerHTML=`<span class="status-dot ${t.status==='idle'?'idle':'running'}"></span>${t.status==='idle'?'空闲':t.current_phase||t.status}`;
+    document.getElementById('stat-score').textContent=t.last_score!=null?t.last_score.toFixed(1):'-';
+    _allModels=models.models||[];
+    document.getElementById('stat-models').textContent=_allModels.length;
+    renderGatewayHealth(gw);
+
+    if(t.last_scores_by_dim&&Object.keys(t.last_scores_by_dim).length){
+      renderDimBars(t.last_scores_by_dim,'dash-dims');
+    }else{
+      document.getElementById('dash-dims').innerHTML='<p style="color:var(--muted);font-size:12px">尚无评估数据</p>';
+    }
+    renderLatestReportCard(reports.reports||[], improvements.improvements||[]);
+    renderTrainingHealth(health||{});
+    renderTrainingPolicy((policyRes||{}).policy||{});
+
+    const g=status.goal||{};
+    document.getElementById('cfg-goal').value=g.description||'';
+    document.getElementById('cfg-iters').value=g.max_iterations||3;
+    document.getElementById('eval-goal').value='';
+    document.getElementById('goal-input').value=g.description||'';
+
+    _examinerIds=(g.examiner_model_ids||[]).length?g.examiner_model_ids:(g.recommended_examiner_model_ids||[]);
+    _advisorIds=(g.advisor_model_ids||[]).length?g.advisor_model_ids:(g.recommended_advisor_model_ids||[]);
+    renderConfigChips();
+  }catch(e){
+    const statusEl=document.getElementById('stat-status');
+    const scoreEl=document.getElementById('stat-score');
+    const modelEl=document.getElementById('stat-models');
+    const gwEl=document.getElementById('stat-gateway');
+    const hint=document.getElementById('gateway-hint');
+    if(statusEl)statusEl.textContent='服务离线';
+    if(scoreEl)scoreEl.textContent='-';
+    if(modelEl)modelEl.textContent='-';
+    if(gwEl){gwEl.textContent='离线';gwEl.style.color='var(--danger)';}
+    if(hint){
+      hint.style.display='block';
+      hint.className='gateway-hint warn';
+      hint.textContent=String(e?.message||e);
+    }
+    console.error(e);
+  }
+}
+
+function renderTrainingPolicy(policy){
+  const el=document.getElementById('dash-policy');
+  if(!el)return;
+  const paused=!!policy.paused;
+  const action=policy.last_action||'init';
+  const reason=policy.last_reason||'';
+  const diffCap=policy.difficulty_cap??'-';
+  const streak=policy.degradation_streak??0;
+  el.innerHTML=`
+    <div class="policy-grid">
+      <div class="policy-item"><div class="label">训练状态</div><div class="val" style="color:${paused?'var(--danger)':'var(--success)'}">${paused?'已暂停':'运行中'}</div></div>
+      <div class="policy-item"><div class="label">难度上限</div><div class="val">${diffCap}</div></div>
+      <div class="policy-item"><div class="label">退化连击</div><div class="val">${streak}</div></div>
+      <div class="policy-item"><div class="label">最近动作</div><div class="val">${esc(action)}</div></div>
+    </div>
+    <div class="health-list">${reason?`<div>• ${esc(reason)}</div>`:'<div>• 暂无策略动作</div>'}</div>
+  `;
+}
+
+function renderTrainingHealth(health){
+  const el=document.getElementById('dash-health');
+  if(!el)return;
+  const rollback=health.rollback_success_rate;
+  const canary=health.canary_pass_rate;
+  const trend=(health.anchor_trend||[]);
+  const alerts=(health.recent_degradation_alerts||[]);
+  const latestAnchor=trend.length?trend[trend.length-1].anchor_score:null;
+  el.innerHTML=`
+    <div class="health-grid">
+      <div class="health-kpi"><div class="label">回滚成功率</div><div class="val">${rollback==null?'-':(rollback*100).toFixed(1)+'%'}</div></div>
+      <div class="health-kpi"><div class="label">Canary 通过率</div><div class="val">${canary==null?'-':(canary*100).toFixed(1)+'%'}</div></div>
+      <div class="health-kpi"><div class="label">最新 Anchor 分</div><div class="val" style="color:${dimColor(latestAnchor||0)}">${latestAnchor==null?'-':Number(latestAnchor).toFixed(2)}</div></div>
+      <div class="health-kpi"><div class="label">样本轮次</div><div class="val">${health.window_size||0}</div></div>
+    </div>
+    <div class="health-list">
+      ${alerts.length?alerts.map(a=>`<div>• [Iter ${a.iteration}] ${esc(a.message)}</div>`).join(''):'<div>最近 5 轮无明显退化告警</div>'}
+    </div>
+  `;
+}
+
+function renderGatewayHealth(gw){
+  const val=document.getElementById('stat-gateway');
+  const hint=document.getElementById('gateway-hint');
+  if(!val||!hint)return;
+  const ok=!!(gw&&gw.ok);
+  val.textContent=ok?'在线':'离线';
+  val.style.color=ok?'var(--success)':'var(--danger)';
+  if(ok){
+    hint.style.display='none';
+    hint.className='';
+    hint.textContent='';
+    return;
+  }
+  const detail=String(gw?.status||'未知错误');
+  const proxyLike=/valid HTTP response|proxy|502|bad gateway|timeout/i.test(detail);
+  hint.style.display='block';
+  hint.className='gateway-hint warn';
+  hint.innerHTML=proxyLike
+    ? `Gateway 检测失败：${esc(detail)}。可能是本机代理拦截了本地 ws。建议检查环境变量 <code>HTTP_PROXY/HTTPS_PROXY/NO_PROXY</code>（应包含 <code>127.0.0.1,localhost</code>），并确认 OpenClaw Gateway 在 18789 端口监听。`
+    : `Gateway 检测失败：${esc(detail)}。请确认 OpenClaw Gateway 已启动、端口为 18789，并与当前 Token 配置一致。`;
+}
+
+function renderLatestReportCard(reportList, improvementList){
+  const el=document.getElementById('dash-latest-report');
+  if(!el)return;
+  if(!reportList.length){
+    el.innerHTML='<p style="color:var(--muted);font-size:12px">暂无报告</p>';
+    return;
+  }
+  const latest=reportList[0];
+  const imp=(improvementList||[]).find(i=>i.report_id===latest.id);
+  const statusBadge = imp ? (imp.applied_at?'<span class="badge badge-success">已应用</span>':'<span class="badge badge-info">已生成</span>') : '<span class="badge badge-warn">未生成</span>';
+  const summary = imp?.analysis_summary || '尚未生成改进方案。';
+  el.innerHTML=`
+    <div class="title">报告 ${latest.id.substring(0,8)} ${statusBadge}</div>
+    <div class="meta">${new Date(latest.timestamp*1000).toLocaleString()} · 总分 <span style="color:${dimColor(latest.overall_score||0)};font-weight:600">${(latest.overall_score||0).toFixed(1)}</span> · 任务 ${latest.task_count||0}</div>
+    <div class="summary">${esc(summary)}</div>
+    <div class="mt-2"><button class="btn btn-outline btn-sm" onclick="openReportModal('${latest.id}','${imp?imp.id:''}')">查看完整报告</button></div>
+  `;
+}
+
+async function fixGatewayConnection(){
+  const btn=document.getElementById('gateway-fix-btn');
+  if(btn){btn.disabled=true;btn.textContent='修复中...';}
+  try{
+    let data=null;
+    try{
+      data=await apiFetchJson('/api/gateway/fix',{method:'POST'},25000);
+    }catch(firstErr){
+      // 网络抖动时补一次重试，避免误报
+      data=await apiFetchJson('/api/gateway/fix',{method:'POST'},25000);
+    }
+    if(data.ok){
+      alert('Gateway 已恢复连接');
+    }else{
+      alert('自动修复未成功：'+(data.status||data.error||'未知错误'));
+    }
+    await loadDashboard();
+  }catch(e){
+    alert('修复请求失败: '+(e?.message||e));
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='一键修复';}
+  }
+}
+
+function renderConfigChips(){
+  const examEl=document.getElementById('cfg-examiner-chips');
+  const advEl=document.getElementById('cfg-advisor-chips');
+  if(examEl)examEl.innerHTML=_examinerIds.map((id,i)=>`<span class="chip">${id}<span class="chip-remove" onclick="removeConfigModel('examiner',${i})">×</span></span>`).join('')||'<span style="font-size:11px;color:var(--muted)">未选择（使用推荐）</span>';
+  if(advEl)advEl.innerHTML=_advisorIds.map((id,i)=>`<span class="chip">${id}<span class="chip-remove" onclick="removeConfigModel('advisor',${i})">×</span></span>`).join('')||'<span style="font-size:11px;color:var(--muted)">未选择（使用推荐）</span>';
+}
+function removeConfigModel(role,idx){
+  if(role==='examiner')_examinerIds=_examinerIds.filter((_,i)=>i!==idx);
+  else _advisorIds=_advisorIds.filter((_,i)=>i!==idx);
+  renderConfigChips();
+}
+function openModelPicker(role){
+  _modelPickerRole=role;
+  const title=document.getElementById('model-picker-title');
+  title.textContent=role==='examiner'?'选择考官模型':'选择规划师模型';
+  _modelPickerSelected=new Set(role==='examiner'?_examinerIds:_advisorIds);
+  _pickerFilteredModels=[..._allModels];
+  document.getElementById('model-picker-search').value='';
+  renderModelPickerList();
+  document.getElementById('modal-model-picker').style.display='flex';
+}
+function closeModelPicker(){document.getElementById('modal-model-picker').style.display='none';_modelPickerRole=null;_modelPickerSelected=new Set();}
+function confirmModelPicker(){
+  const checked=[..._modelPickerSelected];
+  if(_modelPickerRole==='examiner')_examinerIds=checked;
+  else _advisorIds=checked;
+  renderConfigChips();
+  closeModelPicker();
+}
+function filterModelPicker(){
+  const kw=(document.getElementById('model-picker-search').value||'').trim().toLowerCase();
+  _pickerFilteredModels=_allModels.filter(m=>{
+    const text=`${m.id} ${m.provider} ${m.api_type}`.toLowerCase();
+    return !kw || text.includes(kw);
+  });
+  renderModelPickerList();
+}
+function selectAllModelPicker(flag){
+  const ids=_pickerFilteredModels.map(m=>m.id);
+  if(flag){ ids.forEach(id=>_modelPickerSelected.add(id)); }
+  else{ ids.forEach(id=>_modelPickerSelected.delete(id)); }
+  renderModelPickerList();
+}
+function renderModelPickerList(){
+  const listEl=document.getElementById('model-picker-list');
+  listEl.innerHTML=_pickerFilteredModels.map(m=>`<label class="picker-item">
+      <input type="checkbox" ${_modelPickerSelected.has(m.id)?'checked':''} data-id="${m.id}" onchange="toggleModelPickerItem('${m.id.replace(/'/g,"\\'")}',this.checked)">
+      <div>
+        <div style="font-size:12px">${m.id}</div>
+        <div class="meta">${m.provider} · ${m.api_type} · ctx ${(m.context_window/1024).toFixed(0)}K</div>
+      </div>
+    </label>`).join('')||'<p style="color:var(--muted)">无匹配模型</p>';
+}
+function toggleModelPickerItem(id,checked){
+  if(checked)_modelPickerSelected.add(id);
+  else _modelPickerSelected.delete(id);
+}
+
+function populateModelSelect(){
+  const sel=document.getElementById('cfg-model-select');
+  sel.innerHTML=_allModels.map(m=>`<option value="${m.id}" ${m.strong?'selected':''}>${m.id} ${m.strong?'[强]':''} (${m.api_type})</option>`).join('');
+}
+
+// ===== Goal =====
+async function parseGoal(){
+  const text=document.getElementById('goal-input').value.trim();
+  if(!text)return;
+  try{
+    const r=await fetch(API+'/api/goal/parse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal:text})});
+    const data=await r.json();
+    if(data.error){alert(data.error);return}
+    document.getElementById('goal-result').style.display='block';
+    document.getElementById('goal-struct-grid').innerHTML=[
+      gi('领域',data.domain),gi('难度',data.difficulty),gi('描述',data.description),
+      gi('能力',(data.capabilities||[]).map(c=>`<span class="tag">${c}</span>`).join('')),
+      gi('技术',(data.key_technologies||[]).map(t=>`<span class="tag">${t}</span>`).join('')||'自动'),
+      gi('安全',(data.safety_rules||[]).map(r=>`<span class="tag">${r}</span>`).join('')),
+    ].join('');
+  }catch(e){alert('解析失败: '+e)}
+}
+function gi(k,v){return `<div class="item"><div class="key">${k}</div><div>${v||'-'}</div></div>`}
+
+async function applyGoal(){
+  const t=document.getElementById('goal-input').value.trim();
+  if(!t)return;
+  await fetch(API+'/api/config/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal:t})});
+  loadDashboard();
+}
+
+// ===== Eval =====
+async function startEval(){
+  const btn=document.getElementById('eval-btn'),st=document.getElementById('eval-status');
+  btn.disabled=true;st.textContent='评估中...';
+  const wrap=document.getElementById('eval-progress-wrap');
+  const bar=document.getElementById('eval-progress-bar');
+  const pct=document.getElementById('eval-progress-pct');
+  const dashLog=document.getElementById('dash-eval-log');
+  if(dashLog)dashLog.innerHTML='';
+  _evalProgressRunning=true;
+  _evalProgressTarget=0;
+  _evalProgressDisplayed=0;
+  startEvalProgressSmoother();
+  if(wrap){wrap.style.display='block';}if(bar){bar.style.width='0%';}if(pct){pct.textContent='0%';}
+  try{
+    const goal=document.getElementById('eval-goal').value.trim();
+    const count=parseInt(document.getElementById('eval-count').value)||4;
+    const body={task_count:count};
+    if(goal)body.goal=goal;
+    const data=await apiFetchJson('/api/evaluate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},420000);
+    if(data.error){
+      st.textContent='失败: '+data.error;
+      _evalProgressRunning=false;
+      return;
+    }
+    st.textContent=`完成! ${data.overall_score}/10`;
+    _evalProgressTarget=100;
+    _evalProgressRunning=false;
+    loadReports();loadDashboard();
+  }catch(e){
+    st.textContent='错误: '+e;
+    _evalProgressRunning=false;
+  } finally{
+    btn.disabled=false;
+  }
+}
+
+// ===== Reports =====
+async function loadReports(){
+  try{
+    const[reps,imps]=await Promise.all([
+      apiFetchJson('/api/reports'),
+      apiFetchJson('/api/improvements'),
+    ]);
+    const impMap={};
+    (imps.improvements||[]).forEach(i=>{impMap[i.report_id]=i});
+    const tbody=document.querySelector('#report-table tbody');
+    tbody.innerHTML=(reps.reports||[]).map(rp=>{
+      const imp=impMap[rp.id];
+      const impBadge=imp?(imp.applied_at?'<span class="badge badge-success">已应用</span>':'<span class="badge badge-info">已生成</span>'):'<span class="badge badge-warn">未生成</span>';
+      return `<tr>
+        <td style="font-size:11px">${rp.id.substring(0,8)}</td>
+        <td style="font-size:11px">${new Date(rp.timestamp*1000).toLocaleString()}</td>
+        <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;font-size:11px">${rp.goal||'-'}</td>
+        <td><span style="color:${dimColor(rp.overall_score)};font-weight:600">${rp.overall_score}</span></td>
+        <td>${rp.task_count}</td>
+        <td>${impBadge}</td>
+        <td><button class="btn btn-outline btn-sm" onclick="openReportModal('${rp.id}','${imp?imp.id:''}')">查看</button></td>
+      </tr>`;
+    }).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--muted)">暂无报告</td></tr>';
+  }catch(e){}
+}
+
+async function openReportModal(reportId,impId){
+  const modal=document.getElementById('modal-overlay');
+  const content=document.getElementById('modal-content');
+  content.innerHTML='<p style="color:var(--muted)">加载中...</p>';
+  modal.style.display='flex';
+
+  try{
+    const report=await fetch(API+'/api/reports/'+reportId).then(r=>r.json());
+    let impData=null;
+    if(impId){
+      try{impData=await fetch(API+'/api/improvements/'+impId).then(r=>r.json())}catch(e){}
+    }
+
+    let html=`<button class="modal-close" onclick="closeModal()">&times;</button>`;
+    html+=`<h2>评估报告 ${reportId.substring(0,8)}</h2>`;
+    html+=`<p style="font-size:12px;color:var(--muted)">${new Date(report.timestamp*1000).toLocaleString()} | 目标: ${report.goal||'-'}</p>`;
+
+    html+=`<div class="grid grid-6 mt-3" style="margin-bottom:12px">`;
+    DIMS.forEach(d=>{
+      const v=(report.dimension_scores||{})[d]||0;
+      html+=`<div class="stat"><div class="val" style="color:${dimColor(v)};font-size:20px">${v.toFixed(1)}</div><div class="label">${DIM_LABELS[d]}</div></div>`;
+    });
+    html+=`</div>`;
+    html+=`<div id="modal-dim-bars"></div>`;
+
+    if(report.category_scores&&Object.keys(report.category_scores).length){
+      html+=`<h3 class="mt-3">按任务类型得分</h3><div style="overflow-x:auto"><table style="font-size:11px;width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:4px 6px;border:1px solid var(--border)">类型</th>`;
+      DIMS.forEach(d=>html+=`<th style="padding:4px 6px;border:1px solid var(--border)">${DIM_LABELS[d]}</th>`);
+      html+=`<th style="padding:4px 6px;border:1px solid var(--border)">平均</th></tr></thead><tbody>`;
+      Object.entries(report.category_scores).forEach(([cat,scores])=>{
+        const vals=DIMS.map(d=>scores[d]||0);
+        const avg=vals.length? (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1) : '-';
+        html+=`<tr><td style="padding:4px 6px;border:1px solid var(--border)">${cat}</td>`;
+        DIMS.forEach(d=>{ const v=scores[d]||0; html+=`<td style="padding:4px 6px;border:1px solid var(--border);color:${dimColor(v)}">${v.toFixed(1)}</td>`; });
+        html+=`<td style="padding:4px 6px;border:1px solid var(--border)">${avg}</td></tr>`;
+      });
+      html+=`</tbody></table></div>`;
+    }
+
+    html+=`<h3 class="mt-3">任务详情 (${(report.tasks||[]).length})</h3>`;
+    (report.tasks||[]).forEach(t=>{
+      const dimText=DIMS.map(d=>`${DIM_LABELS[d]}:${(t.avg_scores||{})[d]||0}`).join(' | ');
+      html+=`<div style="padding:10px;border:1px solid var(--border);border-radius:6px;margin-top:6px">
+        <div class="flex justify-between items-center"><strong style="font-size:12px">[${t.task_id}] ${t.category}</strong><span class="badge ${t.avg_overall>=7?'badge-success':t.avg_overall>=5?'badge-warn':'badge-danger'}">${t.avg_overall}/10</span></div>
+        <p style="font-size:11px;color:var(--muted);margin:3px 0">${(t.description||'').substring(0,150)}</p>
+        <p style="font-size:10px;color:var(--muted)">${dimText}</p>
+        <details style="margin-top:3px"><summary style="font-size:11px;cursor:pointer;color:var(--primary)">Agent回复</summary><pre style="font-size:10px;white-space:pre-wrap;max-height:150px;overflow:auto;background:#000;padding:6px;border-radius:4px;margin-top:3px">${(t.reply_excerpt||'').replace(/</g,'&lt;')}</pre></details>
+      </div>`;
+    });
+
+    if(report.key_issues&&report.key_issues.length){
+      html+=`<h3 class="mt-3">关键问题</h3><div style="font-size:12px">`;
+      report.key_issues.forEach(i=>html+=`<div style="padding:3px 0">- ${i}</div>`);
+      html+=`</div>`;
+    }
+
+    html+=`<hr style="border-color:var(--border);margin:16px 0">`;
+
+    if(impData&&impData.plan){
+      const plan=impData.plan;
+      html+=`<h2>改进方案 <span class="badge ${impData.applied_at?'badge-success':'badge-info'}">${impData.applied_at?'已应用':'待应用'}</span></h2>`;
+      html+=`<p style="font-size:12px;color:var(--muted)">规划师: ${impData.advisor_model||'-'}</p>`;
+      html+=`<div style="padding:10px;background:#0f172a;border-radius:6px;margin:8px 0;font-size:12px">${plan.analysis_summary||''}</div>`;
+
+      html+=`<details class="mt-2"><summary style="cursor:pointer;font-size:12px;color:var(--primary)">新系统提示词 (${(plan.new_system_prompt||'').length}字符)</summary><pre style="font-size:10px;white-space:pre-wrap;max-height:200px;overflow:auto;background:#000;padding:8px;border-radius:4px;margin-top:4px">${(plan.new_system_prompt||'').replace(/</g,'&lt;')}</pre></details>`;
+
+      const params=plan.parameter_suggestions||{};
+      html+=`<div class="mt-2"><strong style="font-size:12px">参数: </strong>${Object.entries(params).filter(([k,v])=>k!=='other'&&v!=null).map(([k,v])=>`<span class="tag">${k}:${v}</span>`).join(' ')||'无'}</div>`;
+
+      if((plan.safety_rules||[]).length){
+        html+=`<div class="mt-2"><strong style="font-size:12px">安全规则: </strong>${plan.safety_rules.map(r=>`<span class="tag">${r}</span>`).join(' ')}</div>`;
+      }
+
+      html+=`<div class="mt-2" style="font-size:12px;color:var(--success)">预期: ${plan.expected_improvement||'-'}</div>`;
+
+      if(!impData.applied_at){
+        html+=`<div class="mt-3 flex gap-2">
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="modal-apply-check" checked> 应用到 OpenClaw</label>
+          <button class="btn btn-success" onclick="applyImpFromModal('${impData.id}')">提交改进方案</button>
+        </div>`;
+      }
+    }else{
+      html+=`<h2>改进方案</h2>`;
+      html+=`<p style="color:var(--muted);font-size:12px;margin:8px 0">尚未为此报告生成改进方案</p>`;
+      html+=`<button class="btn btn-primary" id="modal-gen-btn" onclick="generateImpFromModal('${reportId}')">生成改进方案</button>`;
+      html+=`<span id="modal-gen-status" style="margin-left:8px;font-size:12px;color:var(--muted)"></span>`;
+    }
+
+    content.innerHTML=html;
+    if(report.dimension_scores){
+      setTimeout(()=>renderDimBars(report.dimension_scores,'modal-dim-bars'),0);
+    }
+  }catch(e){content.innerHTML=`<p style="color:var(--danger)">加载失败: ${e}</p>`}
+}
+
+function closeModal(){document.getElementById('modal-overlay').style.display='none'}
+
+async function generateImpFromModal(reportId){
+  const btn=document.getElementById('modal-gen-btn');
+  const st=document.getElementById('modal-gen-status');
+  if(btn)btn.disabled=true;
+  if(st)st.textContent='规划师分析中（约30-60s）...';
+  try{
+    const r=await fetch(API+'/api/improve/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({report_id:reportId})});
+    const data=await r.json();
+    if(data.error){if(st)st.textContent='失败: '+data.error;return}
+    closeModal();
+    loadReports();
+    openReportModal(reportId,data.id);
+  }catch(e){if(st)st.textContent='错误: '+e}
+  finally{if(btn)btn.disabled=false}
+}
+
+async function applyImpFromModal(impId){
+  const apply=document.getElementById('modal-apply-check');
+  if(apply&&!apply.checked){alert('未勾选应用');return}
+  try{
+    const r=await fetch(API+'/api/improve/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({improvement_id:impId,restart_gateway:true})});
+    const data=await r.json();
+    if(data.error){alert('失败: '+data.error);return}
+    alert(`已应用! ${(data.changes||[]).length}项变更`);
+    closeModal();loadReports();
+  }catch(e){alert('错误: '+e)}
+}
+
+// ===== Chat =====
+async function sendChat(){
+  const input=document.getElementById('chat-input');
+  const sendBtn=document.getElementById('chat-send-btn');
+  const msg=input.value.trim();
+  if(!msg)return;
+  input.value='';
+  sendBtn.disabled=true;
+  sendBtn.textContent='发送中...';
+  const msgs=document.getElementById('chat-msgs');
+  msgs.innerHTML+=`<div class="msg msg-user"><div class="role">你</div>${msg.replace(/</g,'&lt;')}</div>`;
+  const pendingId='pending-'+Date.now();
+  msgs.innerHTML+=`<div class="msg msg-agent" id="${pendingId}"><div class="role">OpenClaw</div><span style="color:var(--muted)">思考中...</span></div>`;
+  msgs.scrollTop=msgs.scrollHeight;
+  try{
+    const timeout=parseInt(document.getElementById('chat-timeout').value)||180;
+    const session=document.getElementById('chat-session').value||'clawtutor-webtest';
+    const r=await fetch(API+'/api/chat/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,timeout,session_key:session})});
+    const data=await r.json();
+    const el=document.getElementById(pendingId);
+    if(el){
+      if(data.error){
+        el.outerHTML=`<div class="msg msg-agent"><div class="role">OpenClaw</div><span style="color:var(--danger)">${data.error}</span></div>`;
+      }else{
+        el.outerHTML=`<div class="msg msg-agent"><div class="role">OpenClaw</div><pre style="white-space:pre-wrap;font-size:11px">${(data.reply||'无回复').replace(/</g,'&lt;')}</pre></div>`;
+      }
+    }
+  }catch(e){
+    const el=document.getElementById(pendingId);
+    if(el)el.outerHTML=`<div class="msg msg-agent"><div class="role">OpenClaw</div><span style="color:var(--danger)">连接错误: ${e.message||e}</span></div>`;
+  }
+  msgs.scrollTop=msgs.scrollHeight;
+  sendBtn.disabled=false;
+  sendBtn.textContent='发送';
+}
+function clearChat(){document.getElementById('chat-msgs').innerHTML=''}
+
+// ===== Config =====
+async function saveConfig(){
+  const body={
+    goal:document.getElementById('cfg-goal').value,
+    max_iterations:parseInt(document.getElementById('cfg-iters').value)||3,
+    examiner_model_ids:_examinerIds,
+    advisor_model_ids:_advisorIds,
+  };
+  await apiFetchJson('/api/config/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  loadDashboard();
+}
+async function reloadConfig(){
+  const d=await apiFetchJson('/api/config/reload',{method:'POST'});
+  loadDashboard();loadModels();
+}
+
+// ===== Models =====
+async function loadModels(){
+  try{
+    const [modelsData,modelsCfg,gwCfg]=await Promise.all([
+      apiFetchJson('/api/models'),
+      apiFetchJson('/api/models/config'),
+      apiFetchJson('/api/gateway/config').catch(()=>null),
+    ]);
+    _allModels=modelsData.models||[];
+    _modelsConfig=modelsCfg||{disable:[],custom:[]};
+    if(gwCfg){
+      const hostEl=document.getElementById('gw-host');
+      const portEl=document.getElementById('gw-port');
+      if(hostEl&&gwCfg.host)hostEl.value=gwCfg.host;
+      if(portEl&&gwCfg.port)portEl.value=gwCfg.port;
+    }
+    const tbody=document.querySelector('#model-table tbody');
+    if(tbody)tbody.innerHTML=_allModels.map(m=>{
+      const conn=m.connectivity||'unknown';
+      const connBadge=conn==='ok'?'<span class="badge badge-success">正常</span>':conn==='error'?'<span class="badge badge-danger">失败</span>':'<span class="badge badge-warn">未测</span>';
+      return `<tr><td style="font-size:11px">${m.id}</td><td>${m.provider}</td><td><span class="badge ${m.api_type==='ollama'?'badge-info':'badge-success'}">${m.api_type}</span></td><td>${(m.context_window/1024).toFixed(0)}K</td><td>${connBadge}</td><td><button class="btn btn-outline btn-sm" onclick="testModel('${m.id.replace(/'/g,"\\'")}')">测试</button> <button class="btn btn-outline btn-sm" onclick="deleteModel('${m.id.replace(/'/g,"\\'")}')">删除</button></td></tr>`;
+    }).join('');
+  }catch(e){}
+}
+async function testModel(fullId){
+  try{
+    const r=await fetch(API+'/api/models/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({full_id:fullId})});
+    const d=await r.json();
+    if(d.ok)alert('连通性正常');else alert('测试失败: '+(d.error||''));
+    loadModels();
+  }catch(e){alert('请求失败: '+e);}
+}
+async function deleteModel(fullId){
+  if(!confirm('确定禁用模型 '+fullId+'？将写入 models.json'))return;
+  const disable=[...(_modelsConfig.disable||[]),fullId];
+  await fetch(API+'/api/models/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({disable,custom:_modelsConfig.custom||[]})});
+  loadModels();loadDashboard();
+}
+function openAddModelModal(){document.getElementById('modal-add-model').style.display='flex';}
+function closeAddModelModal(){document.getElementById('modal-add-model').style.display='none';}
+async function saveNewModel(){
+  const provider=document.getElementById('new-provider').value.trim();
+  const model_id=document.getElementById('new-model-id').value.trim();
+  if(!provider||!model_id){alert('请填写提供商和模型 ID');return;}
+  const custom=[...(_modelsConfig.custom||[]),{provider,model_id,name:document.getElementById('new-name').value.trim()||model_id,base_url:document.getElementById('new-base-url').value.trim(),api_key:document.getElementById('new-api-key').value.trim(),api_type:document.getElementById('new-api-type').value}];
+  await fetch(API+'/api/models/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({disable:_modelsConfig.disable||[],custom})});
+  closeAddModelModal();
+  document.getElementById('new-provider').value='';
+  document.getElementById('new-model-id').value='';
+  document.getElementById('new-name').value='';
+  document.getElementById('new-base-url').value='';
+  document.getElementById('new-api-key').value='';
+  loadModels();loadDashboard();
+}
+
+async function saveGatewayConfig(){
+  const host=(document.getElementById('gw-host')?.value||'').trim();
+  const portRaw=(document.getElementById('gw-port')?.value||'').trim();
+  const port=parseInt(portRaw,10);
+  if(!host){alert('请填写 Gateway Host');return;}
+  if(!Number.isFinite(port)||port<1||port>65535){alert('Gateway Port 必须在 1-65535');return;}
+  try{
+    await apiFetchJson('/api/gateway/config',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({host,port}),
+    });
+    await loadDashboard();
+    await loadModels();
+    alert('Gateway 地址已保存');
+  }catch(e){
+    alert('保存失败: '+(e?.message||e));
+  }
+}
+
+function clearLogs(){
+  _runtimeLogs=[];
+  renderLogs();
+}
+
+function connectWS(){
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  ws=new WebSocket(`${proto}//${location.host}/ws/logs`);
+  ws.onmessage=e=>{
+    const d=JSON.parse(e.data);
+    if(d.type==='log'){
+      const p=d.payload;
+      _runtimeLogs.push(p);
+      if(_runtimeLogs.length>3000)_runtimeLogs.shift();
+      renderLogs();
+      const dashLog=document.getElementById('dash-eval-log');
+      if(dashLog){
+        const msg=p.message||'';
+        if(/^任务\s+\d+\/\d+[:：]/.test(msg)){dashLog.innerHTML='';}
+        const line=`<div class="log-${p.level}">[${new Date(p.ts*1000).toLocaleTimeString()}] ${esc(msg)}</div>`;
+        dashLog.innerHTML+=line;dashLog.scrollTop=dashLog.scrollHeight;
+      }
+    }
+    if(d.type==='eval_progress'){
+      const pay=d.payload||{};
+      _evalProgressTarget=Math.max(_evalProgressTarget, pay.percent||0);
+      _evalProgressRunning=(_evalProgressTarget<100);
+      startEvalProgressSmoother();
+    }
+  };
+  ws.onclose=()=>setTimeout(connectWS,3000);
+}
+
+function startEvalProgressSmoother(){
+  if(_evalProgressTimer)return;
+  _evalProgressTimer=setInterval(()=>{
+    const wrap=document.getElementById('eval-progress-wrap');
+    const bar=document.getElementById('eval-progress-bar');
+    const pct=document.getElementById('eval-progress-pct');
+    if(!wrap||!bar||!pct)return;
+    wrap.style.display='block';
+
+    if(_evalProgressDisplayed < _evalProgressTarget){
+      _evalProgressDisplayed=Math.min(_evalProgressTarget,_evalProgressDisplayed+0.6);
+    }else if(_evalProgressRunning && _evalProgressDisplayed < 95){
+      _evalProgressDisplayed=Math.min(95,_evalProgressDisplayed+0.12);
+    }
+
+    bar.style.width=_evalProgressDisplayed.toFixed(1)+'%';
+    pct.textContent=Math.floor(_evalProgressDisplayed)+'%';
+
+    if(!_evalProgressRunning && _evalProgressDisplayed>=100){
+      clearInterval(_evalProgressTimer);
+      _evalProgressTimer=null;
+    }
+  }, 180);
+}
+
+function renderLogs(){
+  const box=document.getElementById('log-box');
+  if(!box)return;
+  const kw=(document.getElementById('log-keyword')?.value||'').trim().toLowerCase();
+  const startVal=document.getElementById('log-start-time')?.value||'';
+  const endVal=document.getElementById('log-end-time')?.value||'';
+  const startTs=startVal?new Date(startVal).getTime()/1000:0;
+  const endTs=endVal?new Date(endVal).getTime()/1000:Number.MAX_SAFE_INTEGER;
+  const rows=_runtimeLogs.filter(p=>{
+    const ts=Number(p.ts||0);
+    if(ts<startTs||ts>endTs)return false;
+    if(!kw)return true;
+    return String(p.message||'').toLowerCase().includes(kw);
+  });
+  box.innerHTML=rows.map(p=>`<div class="log-${p.level}">[${new Date(p.ts*1000).toLocaleTimeString()}] ${esc(p.message||'')}</div>`).join('');
+  box.scrollTop=box.scrollHeight;
+}
+
+loadDashboard();loadModels();loadReports();connectWS();
+</script>
+</body>
+</html>
